@@ -27,10 +27,11 @@ program gen_be_ensmean
   logical    :: l_write_mean             ! if write ensmeble mean
   logical    :: l_recenter               ! if recenter
   real :: beta
+  real :: pert_scale
 
   namelist/setup/ ens_size,l_write_mean,l_recenter, &
                   filebase,filebase_out,filetail,&
-                  numvar,varlist,beta
+                  numvar,varlist,beta,pert_scale
 
    character (len=filename_len)   :: directory                 ! General filename stub.
    character (len=filename_len)   :: filename                  ! General filename stub.
@@ -86,6 +87,7 @@ program gen_be_ensmean
   l_write_mean=.false.
   l_recenter=.true.
   beta=1.0
+  pert_scale=1.3
 
 
   inquire(file='namelist.ens', EXIST=ifexist )
@@ -216,7 +218,7 @@ program gen_be_ensmean
         j=dis_group(color,k)
         if(j>=1 .and. j<=totalnumvar) then
            call ncio_ensmean_recenter(ens_size,new_rank,new_comm,l_write_mean,l_recenter,&
-                                      varlist_all(j),filename,filename_out,tailist_all(j),beta)
+                                      varlist_all(j),filename,filename_out,tailist_all(j),beta,pert_scale)
            call mpi_barrier(new_comm,iret)
         endif
      enddo

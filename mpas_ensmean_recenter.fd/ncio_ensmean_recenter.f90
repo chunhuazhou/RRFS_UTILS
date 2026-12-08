@@ -1,5 +1,5 @@
 subroutine ncio_ensmean_recenter(ensize,mype,new_comm,l_write_mean,l_recenter, &
-     varname,filename,filename_out,filetail,beta)
+     varname,filename,filename_out,filetail,beta,pert_scale)
 !
 !----------------------------------------------------------------------
 !  Purpose: Calculate ensemble mean file from input FV3LAM NETCDF input
@@ -29,6 +29,7 @@ subroutine ncio_ensmean_recenter(ensize,mype,new_comm,l_write_mean,l_recenter, &
    logical,intent(in)    :: l_recenter               ! if recenter
    real                  :: beta                     ! weighting of the control in the new mean, 0<=beta<=1
                                                      ! new mean = beta * control + ( 1 - beta ) * mean
+   real                  :: pert_scale, alpha        ! perturbation scaling factor
 !
 !
 !
@@ -201,17 +202,30 @@ subroutine ncio_ensmean_recenter(ensize,mype,new_comm,l_write_mean,l_recenter, &
           trim(varname)=="qs" .or. trim(varname)=="qg" .or. trim(varname)=="ni" .or. &
           trim(varname)=="nr" .or. trim(varname)=="ng" .or. trim(varname)=="nc" .or. &
           trim(varname)=="smois" .or. trim(varname)=="snow" .or. trim(varname)=="snowh" .or. &
-          trim(varname)=="sh2o" ) then
+          trim(varname)=="sh2o" .or. &
+          trim(varname)=="lbc_qv" .or. trim(varname)=="lbc_qc" .or. trim(varname)=="lbc_qr" .or. &
+          trim(varname)=="lbc_qi" .or. trim(varname)=="lbc_qs" .or. trim(varname)=="lbc_qg" ) then
          l_positive=.true.
       endif
+
+      ! Select perturbation scaling factor by variable (works for both IC and LBC files):
+      select case (trim(varname))
+      case ('u', 'theta', 'rho', 'qv', 'lbc_u', 'lbc_theta', 'lbc_rho', 'lbc_qv')
+         alpha = pert_scale
+      case default
+         alpha = 1.0
+      end select
+
       if(mype==0) then
          if ( ivtype == 5 ) then
             if(l_positive) data_r=max(data_r, 0.0)
-            data_r_diff=data_r_diff-data_r
+!            data_r_diff=data_r_diff-data_r
+            data_r_diff = beta * data_r_diff + (1.0 - alpha - beta) * data_r
             write(6,*) trim(varname),' difference =',maxval(data_r_diff),minval(data_r_diff)
          else
             if(l_positive) data_d=max(data_d, 0.0)
-            data_d_diff=data_d_diff-data_d
+!            data_d_diff=data_d_diff-data_d
+            data_d_diff = beta * data_d_diff + (1.0 - alpha - beta) * data_d
             write(6,*) trim(varname),' difference =',maxval(data_d_diff),minval(data_d_diff)
          endif
       endif
@@ -226,10 +240,12 @@ subroutine ncio_ensmean_recenter(ensize,mype,new_comm,l_write_mean,l_recenter, &
 !
 !  get the values after recenter
          if ( ivtype == 5 ) then
-            data_r = data_r + beta * data_r_diff
+!            data_r = data_r + beta * data_r_diff
+            data_r = alpha * data_r + data_r_diff
             if(l_positive) data_r=max(data_r, 0.0)
          elseif ( ivtype == 6 ) then
-            data_d = data_d + beta * data_d_diff
+!            data_d = data_d + beta * data_d_diff
+            data_d = alpha * data_d + data_d_diff
             if(l_positive) data_d=max(data_d, 0.0)
          endif
 !
