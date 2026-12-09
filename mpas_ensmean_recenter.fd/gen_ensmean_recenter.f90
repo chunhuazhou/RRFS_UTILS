@@ -87,7 +87,7 @@ program gen_be_ensmean
   l_write_mean=.false.
   l_recenter=.true.
   beta=1.0
-  pert_scale=1.3
+  pert_scale=1.0
 
 
   inquire(file='namelist.ens', EXIST=ifexist )
